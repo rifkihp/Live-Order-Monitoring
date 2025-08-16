@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:autofillHints=""
-        android:hint="@string/_jam_mulai"
+        android:hint="@string/_nama_host"
         android:inputType="text" />
 
 </LinearLayout>

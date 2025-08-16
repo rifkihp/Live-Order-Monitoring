@@ -185,7 +185,7 @@
             android:background="@android:color/darker_gray">
         </View>
 
-        <TextView
+        <!-- TextView
             android:id="@+id/timer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -194,7 +194,19 @@
             android:gravity="center"
             android:text="@string/_timer"
             android:textColor="#9E9E9E"
-            android:textSize="55sp" />
+            android:textSize="55sp" / -->
+
+        <Chronometer
+            android:id="@+id/simpleChronometer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-light"
+            android:gravity="center"
+            android:textColor="#9E9E9E"
+            android:textSize="55sp"/>
+
+
 
         <Button
             android:id="@+id/button_start"
