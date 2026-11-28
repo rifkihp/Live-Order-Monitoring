@@ -3,13 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:keepScreenOn="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingTop="75dp">
+        android:orientation="vertical">
         
         <LinearLayout
             android:layout_width="match_parent"
@@ -30,7 +30,7 @@
                     android:layout_marginRight="24dp"
                     android:layout_marginTop="16dp"
                     android:contentDescription="@string/todo"
-                    android:src="@drawable/shopeelogo" />
+                    android:src="@drawable/logo_shopee" />
     
                 <View
                     android:layout_width="match_parent"
@@ -114,7 +114,7 @@
                     android:layout_marginRight="24dp"
                     android:layout_marginTop="16dp"
                     android:contentDescription="@string/todo"
-                    android:src="@drawable/tiktoklogo" />
+                    android:src="@drawable/logo_tiktok" />
     
                 <View
                     android:layout_width="match_parent"

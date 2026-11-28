@@ -10,11 +10,10 @@ import retrofit2.http.POST;
 public interface RestApi {
 
     @FormUrlEncoded
-    @POST("order/setOrderReturn")
+    @POST("webhook/getorderlive")
     Call<ResponseGetLiveOrder> getLiveOrder(
-            @Field("DateTimeStartLive") String datetimestartlive
+            @Field("datetimelive") String datetimeLive,
+            @Field("hostnamelive") String hostnameLive
     );
-
-
 
 }

@@ -1,5 +1,6 @@
 package com.example.orderlivemonitor;
 
+import android.annotation.SuppressLint;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.CountDownTimer;
@@ -48,8 +49,10 @@ public class MainActivity extends AppCompatActivity {
     int jam_mulai_live;
     int menit_mulai_live;
     String nama_host_live;
+    String tanggal_jam_mulai;
     boolean isRunning;
 
+    @SuppressLint("DefaultLocale")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -76,17 +79,14 @@ public class MainActivity extends AppCompatActivity {
                 chronometer.setText(formattedTime);
             }
         });
-        timer.setText("00:00:00");
 
-
+        resetView();
         isRunning = false;
         button_start.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 if(isRunning) {
-                    timer.stop();
-                    isRunning = false;
-                    button_start.setText(R.string.start);
+                    showConfirmationDialog();
                 } else {
                     showInputNamaHostDialog();
                 }
@@ -94,57 +94,39 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        waitToStartCheckPoint = new CountDownTimer(60000, 60000) { // 30 seconds, 1-second intervals
+        waitToStartCheckPoint = new CountDownTimer(3000, 3000) { // 30 seconds, 1-second intervals
             public void onTick(long millisUntilFinished) {
-
+                Log.e("CIMO", "CHECKPOINT: " + timer.getText().toString());
 
                 RestApi api = RetroFit.getInstanceRetrofit();
-                Call<ResponseGetLiveOrder> splashCall = api.getLiveOrder();
-                splashCall.enqueue(new Callback<ResponseDetailOrder>() {
+                Call<ResponseGetLiveOrder> splashCall = api.getLiveOrder(tanggal_jam_mulai, nama_host_live);
+                splashCall.enqueue(new Callback<>() {
                     @Override
-                    public void onResponse(@NonNull Call<ResponseDetailOrder> call, @NonNull Response<ResponseDetailOrder> response) {
+                    public void onResponse(@NonNull Call<ResponseGetLiveOrder> call, @NonNull Response<ResponseGetLiveOrder> response) {
+                        int totalShopee = Objects.requireNonNull(response.body()).getTotalShopee();
+                        int totalTiktok = Objects.requireNonNull(response.body()).getTotalTiktok();
+                        int totalShopeeUnpaid = Objects.requireNonNull(response.body()).getTotalShopeeUnpaid();
+                        int totalTiktokUnpaid = Objects.requireNonNull(response.body()).getTotalTiktokUnpaid();
 
-                        int code = Objects.requireNonNull(response.body()).getCode();
-                        String message = Objects.requireNonNull(response.body()).getMessage();
-                        String requestId = Objects.requireNonNull(response.body()).getRequest_id();
-                        data datas = Objects.requireNonNull(response.body()).getData();
-                        Log.e("ENTARO", code + " | " + message+ " | " + requestId);
-
-
-                        ArrayList<orders> listorders = datas.getOrders();
-                        listItem = new ArrayList<>();
-
-                        item_list = "";
-                        for (orders order: listorders) {
-                            ArrayList<itemListOrder> itemList = order.getItemList();
-                            for(itemListOrder item: itemList) {
-                                listItem.add(item);
-                                item_list += (item_list.length() > 0 ? ";" : "") + item.getProduct_id() + "," + item.getSku_id();
-                            }
-                        }
-
-                        listItemAdapter = new ItemListAdapter(QrReadActivity.this, listItem);
-                        lvItemList.setAdapter(listItemAdapter);
-
-                        dismissLoadingDialog();
+                        totalPesananShopee.setText(String.valueOf(totalShopee));
+                        totalPesananTiktok.setText(String.valueOf(totalTiktok));
+                        totalUnpaidShopee.setText(String.valueOf(totalShopeeUnpaid));
+                        totalUnpaidTiktok.setText(String.valueOf(totalTiktokUnpaid));
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<ResponseDetailOrder> call, @NonNull Throwable t) {
-                        showErrorDialogDataNotFound("Error", "Data Tidak ditemukan.");
+                    public void onFailure(@NonNull Call<ResponseGetLiveOrder> call, @NonNull Throwable t) {
                     }
                 });
             }
 
             public void onFinish() {
-                Log.e("CIMO", "TES....");
-                waitToStartCheckPoint.start();
+                if(isRunning) {
+                    waitToStartCheckPoint.start();
+                }
             }
         };
-
-        waitToStartCheckPoint.start();
     }
-
 
     private void showInputNamaHostDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -194,8 +176,7 @@ public class MainActivity extends AppCompatActivity {
         tpTime.setOnTimeChangedListener(new TimePicker.OnTimeChangedListener() {
             @Override
             public void onTimeChanged(TimePicker timePicker, int i, int i1) {
-                jam_mulai_live  = timePicker.getCurrentHour();
-                menit_mulai_live = timePicker.getCurrentMinute();
+
             }
         });
 
@@ -203,9 +184,12 @@ public class MainActivity extends AppCompatActivity {
         builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
+                jam_mulai_live   = tpTime.getCurrentHour();
+                menit_mulai_live = tpTime.getCurrentMinute();
+
                 isRunning = true;
                 button_start.setText(R.string.stop);
-
+                resetView();
                 startLive();
             }
         });
@@ -219,22 +203,58 @@ public class MainActivity extends AppCompatActivity {
         builder.show();
     }
 
+    private void showConfirmationDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Stop Live");
+        builder.setMessage("Yakin untuk Stop Live?");
 
+        builder.setPositiveButton("Ya", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                timer.stop();
+                isRunning = false;
+                button_start.setText(R.string.start);
+            }
+        });
+
+        builder.setNegativeButton("Tidak", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                // User cancelled exit
+                dialog.dismiss(); // Dismiss the dialog
+            }
+        });
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
+    @SuppressLint("DefaultLocale")
+    private void resetView() {
+        String formattedTime = String.format("%02d:%02d:%02d", 0, 0, 0);
+        timer.setText(formattedTime);
+        totalPesananShopee.setText("0");
+        totalPesananTiktok.setText("0");
+        totalUnpaidShopee.setText("0");
+        totalUnpaidTiktok.setText("0");
+    }
+
+    @SuppressLint("DefaultLocale")
     private void startLive() {
         Calendar desiredStartTime = Calendar.getInstance();
         int yyyy  = desiredStartTime.get(Calendar.YEAR);
         int MM = desiredStartTime.get(Calendar.MONTH) + 1;
         int dd = desiredStartTime.get(Calendar.DAY_OF_MONTH);
 
-        String dateTimeString = String.format("%02d-%02d-%02d %02d:%02d:%02d", yyyy, MM, dd, jam_mulai_live, menit_mulai_live, 0);
-        Log.e("CIMO", dateTimeString);
+        tanggal_jam_mulai = String.format("%02d-%02d-%02d %02d:%02d:%02d", yyyy, MM, dd, jam_mulai_live, menit_mulai_live, 0);
+        Log.e("CIMO", tanggal_jam_mulai);
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
         Date startDate = null;
         try {
-            startDate = sdf.parse(dateTimeString);
+            startDate = sdf.parse(tanggal_jam_mulai);
         } catch (ParseException e) {
-            e.printStackTrace();
+            throw new RuntimeException(e);
         }
 
         if (startDate != null) {
@@ -245,9 +265,6 @@ public class MainActivity extends AppCompatActivity {
             timer.setBase(SystemClock.elapsedRealtime() - timeDifference);
             timer.start();
         }
-
-
-
-
+        waitToStartCheckPoint.start();
     }
 }
